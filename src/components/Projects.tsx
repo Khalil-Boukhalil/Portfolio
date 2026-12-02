@@ -1,36 +1,35 @@
-import type { ReactNode } from 'react'
-import { contact, projects, type Project } from '../data/content'
-import { useInView } from '../hooks/useInView'
+import { contact, hasDiagram, projects, type Project } from '../data/content'
+import { DiagramSlot } from './diagrams/DiagramSlot'
 import { ArrowRight, ArrowUpRight, GitHub } from './Icons'
 import { CaseStudy, hasCaseStudy, useWorkRoute } from './projects/CaseStudy'
-import { AtlasPreview, DocuRagPreview, MultiAgentPreview } from './projects/Previews'
 import { Reveal } from './Reveal'
 import { RouterViz } from './router/RouterViz'
 import { NewTab, SectionHead, Shell, Tag } from './ui'
 
-const previews: Record<string, () => ReactNode> = {
-  docurag: DocuRagPreview,
-  'multi-agent': MultiAgentPreview,
-  'tyrvon-atlas': AtlasPreview,
+/**
+ * Bento placement (3 columns on large screens):
+ *   router (2) + DocuRAG (1, tall)  ·  multi-agent (2) + Atlas (1)  ·  GitHub strip (3)
+ */
+const span: Record<string, string> = {
+  'llm-router': 'md:col-span-2',
+  'multi-agent': 'lg:col-span-2',
 }
 
-/** Bento placement per card (3-column grid on large screens). */
-const span: Record<string, string> = {
-  'llm-router': 'md:col-span-2 lg:row-span-2',
-  'tyrvon-atlas': 'lg:col-span-2',
+/** Diagram box per card; DocuRAG grows to fill the tall row beside the router. */
+const diagramBox: Record<string, string> = {
+  docurag: 'h-[540px] lg:h-auto lg:min-h-[540px] lg:flex-1',
+  'multi-agent': 'h-[460px] lg:h-auto lg:min-h-[250px] lg:flex-1',
+  'tyrvon-atlas': 'h-[330px]',
 }
 
 function Card({ p, index, onOpen }: { p: Project; index: number; onOpen: (slug: string) => void }) {
-  const [ref, inView] = useInView<HTMLElement>()
-  const Preview = previews[p.slug]
   const big = p.preview === 'router'
   const study = hasCaseStudy(p)
+  const open = study ? () => onOpen(p.slug) : undefined
 
   return (
     <article
-      ref={ref}
       id={`project-${p.slug}`}
-      data-run={inView}
       className={`glass spotlight group flex h-full flex-col overflow-hidden rounded-2xl transition-colors duration-300 hover:border-line-strong ${
         span[p.slug] ?? ''
       }`}
@@ -41,15 +40,18 @@ function Card({ p, index, onOpen }: { p: Project; index: number; onOpen: (slug: 
           <RouterViz />
         </div>
       ) : (
-        Preview && (
-          <div className="h-48 overflow-hidden border-b border-line bg-[radial-gradient(80%_100%_at_50%_0%,rgb(45_212_191/0.06),transparent_70%)]">
-            <Preview />
-          </div>
+        hasDiagram(p.slug) && (
+          <DiagramSlot
+            slug={p.slug}
+            mode="card"
+            onOpen={open}
+            className={`border-b border-line bg-[radial-gradient(80%_70%_at_50%_0%,rgb(45_212_191/0.06),transparent_70%)] ${diagramBox[p.slug]}`}
+          />
         )
       )}
 
       {/* body */}
-      <div className={`flex flex-1 flex-col ${big ? 'p-6 sm:p-8' : 'p-6'}`}>
+      <div className={`flex flex-col ${p.slug === 'docurag' || p.slug === 'multi-agent' ? '' : 'flex-1'} ${big ? 'p-6 sm:p-8' : 'p-6'}`}>
         <div className="flex items-center justify-between gap-3">
           <p className="font-mono text-[11px] text-subtle">
             <span className="text-accent">P/{String(index + 1).padStart(2, '0')}</span>
@@ -116,21 +118,26 @@ function MoreOnGitHub() {
       href={gh.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="glass spotlight group relative flex h-full min-h-56 flex-col justify-between overflow-hidden rounded-2xl p-6 transition-colors duration-300 hover:border-line-strong"
+      className="glass spotlight group relative flex h-full min-h-56 flex-col justify-between gap-6 overflow-hidden rounded-2xl p-6 transition-colors duration-300 hover:border-line-strong lg:min-h-0 lg:flex-row lg:items-center lg:px-8"
     >
       <GitHub
         width={220}
         height={220}
-        className="pointer-events-none absolute -right-10 -top-8 text-white/[0.05] transition-colors duration-500 group-hover:text-accent/[0.09]"
+        className="pointer-events-none absolute -right-10 -top-8 text-white/[0.05] transition-colors duration-500 group-hover:text-accent/[0.09] lg:top-1/2 lg:right-8 lg:h-40 lg:w-40 lg:-translate-y-1/2"
       />
-      <span className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-white/[0.03] text-fg">
+      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-white/[0.03] text-fg">
         <GitHub width={20} height={20} />
       </span>
-      <span className="relative">
-        <span className="mb-4 block max-w-56 text-[14px] leading-relaxed text-muted">
+      <span className="relative lg:mr-auto">
+        <span className="mb-4 block max-w-56 text-[14px] leading-relaxed text-muted lg:hidden">
           Public repositories, including code behind some of these systems.
         </span>
-        <span className="block text-[1.35rem] font-medium tracking-[-0.025em]">More on GitHub</span>
+        <span className="block text-[1.35rem] font-medium tracking-[-0.025em]">
+          More on GitHub
+          <span className="ml-3 hidden text-[15px] font-normal tracking-normal text-muted lg:inline">
+            Public repositories, including code behind some of these systems.
+          </span>
+        </span>
         <span className="mt-1.5 flex items-center gap-1.5 font-mono text-[12px] text-muted">
           github.com/{gh.handle}
           <ArrowUpRight
@@ -156,7 +163,7 @@ export function Projects() {
             <Card p={p} index={i} onOpen={open} />
           </Reveal>
         ))}
-        <Reveal delay={40} className="h-full">
+        <Reveal delay={40} className="h-full lg:col-span-3">
           <MoreOnGitHub />
         </Reveal>
       </div>

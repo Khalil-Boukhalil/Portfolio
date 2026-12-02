@@ -1,8 +1,10 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { projects, type Project } from '../../data/content'
+import { hasDiagram, projects, type Project } from '../../data/content'
+import { DiagramSlot } from '../diagrams/DiagramSlot'
 import { ArrowUpRight, Close, GitHub } from '../Icons'
+import { RouterViz } from '../router/RouterViz'
 import { NewTab, Tag } from '../ui'
 
 const ROUTE = /^#\/work\/([\w-]+)$/
@@ -44,34 +46,6 @@ export function useWorkRoute() {
 
 type Lenis = { stop: () => void; start: () => void }
 const lenis = () => (window as unknown as { __lenis?: Lenis }).__lenis
-
-/** Architecture diagram drawn from the project's pipeline steps. */
-function Pipeline({ steps }: { steps: string[] }) {
-  return (
-    <ol className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch sm:gap-0">
-      {steps.map((s, i) => (
-        <li key={s} className="flex items-center sm:flex-1">
-          <div
-            className={`relative flex w-full items-baseline gap-3 rounded-xl border px-4 py-2.5 sm:block sm:py-3.5 ${
-              i === steps.length - 1 ? 'border-accent/40 bg-accent/[0.06]' : 'border-line bg-white/[0.02]'
-            }`}
-          >
-            <p className="font-mono text-[10px] text-subtle">
-              <span className="sm:hidden">0{i + 1}</span>
-              <span className="hidden sm:inline">step {i + 1}</span>
-            </p>
-            <p className={`text-[14px] font-medium sm:mt-1 ${i === steps.length - 1 ? 'text-accent' : 'text-fg'}`}>{s}</p>
-          </div>
-          {i < steps.length - 1 && (
-            <span aria-hidden="true" className="hidden shrink-0 px-1.5 text-accent/70 sm:block">
-              →
-            </span>
-          )}
-        </li>
-      ))}
-    </ol>
-  )
-}
 
 function Dialog({ p, onClose }: { p: Project; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -142,10 +116,10 @@ function Dialog({ p, onClose }: { p: Project; onClose: () => void }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 18, scale: 0.99, transition: { duration: 0.18 } }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="glass pointer-events-auto relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-t-2xl bg-[#0c0d0f] sm:max-h-[88vh] sm:rounded-2xl"
+          className="glass pointer-events-auto relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-[#0c0d0f] sm:max-h-[88vh] sm:rounded-2xl"
         >
-          {/* header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-[#0c0d0f]/95 px-5 py-3.5 sm:px-8">
+          {/* header (stays put; only the body scrolls) */}
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-[#0c0d0f] px-5 py-3.5 sm:px-8">
             <p className="font-mono text-[11.5px] text-muted">
               <span className="text-accent">case.study</span> / P{String(index + 1).padStart(2, '0')}
             </p>
@@ -160,7 +134,7 @@ function Dialog({ p, onClose }: { p: Project; onClose: () => void }) {
             </button>
           </div>
 
-          <div className="px-5 pb-10 pt-8 sm:px-8">
+          <div data-case-body data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-10 pt-8 sm:px-8">
             {p.context && <p className="label">{p.context}</p>}
             <h2 id="case-title" className="mt-3 text-[clamp(1.9rem,5vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.04em]">
               {p.title}
@@ -185,7 +159,17 @@ function Dialog({ p, onClose }: { p: Project; onClose: () => void }) {
                 <span className="text-accent">02</span> · Architecture
               </h3>
               <div className="mt-4">
-                <Pipeline steps={p.flow} />
+                {p.preview === 'router' ? (
+                  <RouterViz />
+                ) : (
+                  hasDiagram(p.slug) && (
+                    <DiagramSlot
+                      slug={p.slug}
+                      mode="full"
+                      className="glass overflow-hidden rounded-2xl bg-[radial-gradient(80%_70%_at_50%_0%,rgb(45_212_191/0.06),transparent_70%)] pb-2"
+                    />
+                  )
+                )}
               </div>
             </section>
 

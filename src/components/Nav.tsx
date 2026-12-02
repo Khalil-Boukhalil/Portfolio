@@ -108,7 +108,7 @@ export function Nav() {
             type="button"
             onClick={openPalette}
             className={`glass ${scrolled ? 'glass-blur' : ''} flex h-9 min-w-9 items-center justify-center gap-2.5 rounded-full px-2.5 text-[13px] sm:pl-3.5 sm:pr-2 text-muted transition-colors hover:text-fg`}
-            aria-label="Search (Ctrl K)"
+            aria-label="Search Ctrl K"
           >
             <span className="hidden sm:inline">Search</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="sm:hidden" aria-hidden="true">

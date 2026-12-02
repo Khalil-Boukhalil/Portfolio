@@ -28,12 +28,78 @@ export const site = {
 
 export const nav = [
   { id: 'about', label: 'About' },
+  { id: 'tyrvon', label: 'Tyrvon' },
   { id: 'experience', label: 'Experience' },
   { id: 'projects', label: 'Projects' },
   { id: 'skills', label: 'Skills' },
   { id: 'education', label: 'Education' },
   { id: 'contact', label: 'Contact' },
 ] as const
+
+/* ── Project architecture diagrams ───────────────────────────────────────────
+ * Stage labels and tooltips for the interactive diagrams on the project cards
+ * and in the case studies. Multi-agent stages follow the GenAi repo README.
+ */
+
+export type DiagramStage = { label: string; sub?: string; tip: string }
+
+export const projectDiagrams = {
+  docurag: {
+    title: 'docurag.pipeline',
+    summary:
+      'DocuRAG pipeline: a user query is embedded, then searched two ways in parallel, with FAISS vector search and BM25 keyword search. Hybrid fusion merges both result lists, an LLM writes the answer from the retrieved passages, and the answer cites its sources as [1] and [2].',
+    stages: {
+      query: { label: 'User query', sub: 'question', tip: 'A question about internal documents, asked in plain language.' },
+      embed: { label: 'Embedding', sub: 'query vector', tip: 'The query is turned into a vector so it can be compared by meaning.' },
+      faiss: { label: 'FAISS', sub: 'vector search', tip: 'Vector search: finds passages that mean the same thing, even in other words.' },
+      bm25: { label: 'BM25', sub: 'keyword search', tip: 'Keyword search: catches exact terms, names and codes that vectors can miss.' },
+      fusion: { label: 'Hybrid fusion', sub: 'merge + rank', tip: 'Merges both result lists into one ranked set of passages.' },
+      llm: { label: 'LLM', sub: 'grounded answer', tip: 'Writes the answer from the retrieved passages.' },
+      answer: { label: 'Answer', tip: 'The answer with source citations: each marker links back to the passage it came from.' },
+    } satisfies Record<string, DiagramStage>,
+    chunks: { faiss: 'chunk 1', bm25: 'chunk 2' },
+    citations: [
+      { mark: '[1]', from: 'faiss', tip: '[1] cites source chunk 1, found by FAISS vector search.' },
+      { mark: '[2]', from: 'bm25', tip: '[2] cites source chunk 2, found by BM25 keyword search.' },
+    ],
+  },
+  'multi-agent': {
+    title: 'memo.crew',
+    summary:
+      'Multi-agent pipeline: a document comes in, the analyst agent extracts intent, constraints and tone, the drafting agent writes the memo draft, and at the approval gate a person approves the draft or sends it back for revision. Approved drafts become the final business memo.',
+    stages: {
+      doc: { label: 'Document', sub: 'input case', tip: 'The input case: what the memo is about, with its constraints.' },
+      analyst: { label: 'Analyst agent', sub: 'extraction', tip: 'Extracts the intent, constraints and tone from the request.' },
+      drafting: { label: 'Drafting agent', sub: 'memo draft', tip: "Writes the memo draft from the analyst's brief." },
+      gate: {
+        label: 'Human approval',
+        sub: 'approval gate',
+        tip: 'The approval agent reviews the draft and a person makes the final call: approve it, or send it back for revision.',
+      },
+      memo: { label: 'Approved memo', sub: 'business memo', tip: 'The approved business memo. Each run is logged for evaluation.' },
+    } satisfies Record<string, DiagramStage>,
+    revise: 'revise',
+  },
+  'tyrvon-atlas': {
+    title: 'atlas.graph',
+    note: 'example tasks',
+    summary:
+      'Tyrvon Atlas dependency tree, with example tasks: a milestone depends on Phase A and Phase B, and each phase depends on its own subtasks. As subtasks complete one by one, each phase and the milestone update their progress automatically.',
+    stages: {
+      root: { label: 'Milestone', tip: 'Depends on both phases: its progress rolls up from every task below it.' },
+      pa: { label: 'Phase A', tip: 'Depends on tasks A.1 and A.2: progress rolls up as they complete.' },
+      pb: { label: 'Phase B', tip: 'Depends on tasks B.1, B.2 and B.3: progress rolls up as they complete.' },
+      a1: { label: 'Task A.1', tip: 'Subtask of Phase A. Completing it updates Phase A and the milestone.' },
+      a2: { label: 'Task A.2', tip: 'Subtask of Phase A. Completing it updates Phase A and the milestone.' },
+      b1: { label: 'Task B.1', tip: 'Subtask of Phase B. Completing it updates Phase B and the milestone.' },
+      b2: { label: 'Task B.2', tip: 'Subtask of Phase B. Completing it updates Phase B and the milestone.' },
+      b3: { label: 'Task B.3', tip: 'Subtask of Phase B. Completing it updates Phase B and the milestone.' },
+    } satisfies Record<string, DiagramStage>,
+  },
+}
+
+export type DiagramSlug = keyof typeof projectDiagrams
+export const hasDiagram = (slug: string): slug is DiagramSlug => slug in projectDiagrams
 
 /* ── Section headings (mono label + headline) ───────────────────────────── */
 
