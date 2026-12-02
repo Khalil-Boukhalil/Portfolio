@@ -683,7 +683,7 @@ export const contact = {
   text: 'Open to a 6-month AI engineering internship in Paris from January 2027. The fastest way to reach me is email.',
   email: 'khalil_bou_khalil@hotmail.com',
   links: [
-    { label: 'LinkedIn', handle: 'in/khalilbou-khalil', href: 'https://www.linkedin.com/in/khalilbou-khalil' },
+    { label: 'LinkedIn', handle: 'in/khalil-bou-khalil-0587bb235', href: 'https://www.linkedin.com/in/khalil-bou-khalil-0587bb235/' },
     { label: 'GitHub', handle: 'Khalil-Boukhalil', href: 'https://github.com/Khalil-Boukhalil' },
   ],
 }
