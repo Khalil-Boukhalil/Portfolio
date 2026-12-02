@@ -40,6 +40,12 @@
     transform: none;
   }
 }
+@keyframes reveal {
+  from {
+    opacity: 0.45;
+    transform: translate3d(0, 8px, 0);
+  }
+}
 @keyframes fade {
   from {
     opacity: 0.01;
@@ -153,6 +159,13 @@
     opacity: 1;
   }
 
+  /* Career graph nodes (SVG links): focus ring is drawn by the graph itself */
+  .graph-node {
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   /* Only for surfaces that content scrolls behind (nav, menus) */
   .glass-blur {
     backdrop-filter: blur(14px) saturate(140%);
@@ -248,17 +261,13 @@
   }
 
   /* Scroll reveal (older sections) */
-  .js .reveal {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-    transition:
-      opacity 0.8s var(--ease-out-expo),
-      transform 0.8s var(--ease-out-expo);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
+  /*
+   * Quick and never invisible: content is fully opaque at rest and plays a
+   * short 45% → 100% fade as it enters (done within ~300ms).
+   */
   .js .reveal.is-visible {
-    opacity: 1;
-    transform: none;
+    animation: reveal 0.24s ease-out both;
+    animation-delay: var(--reveal-delay, 0ms);
   }
 }
 
@@ -270,9 +279,5 @@
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  .js .reveal {
-    opacity: 1;
-    transform: none;
   }
 }

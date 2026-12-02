@@ -21,7 +21,8 @@ export function Reveal({ children, className = '', delay = 0 }: Props) {
           io.disconnect()
         }
       },
-      { rootMargin: '0px 0px -6% 0px', threshold: 0.05 },
+      // fire slightly before the element enters, so it is fully in by ~300ms
+      { rootMargin: '0px 0px 8% 0px', threshold: 0 },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -31,7 +32,7 @@ export function Reveal({ children, className = '', delay = 0 }: Props) {
     <div
       ref={ref}
       className={`reveal ${visible ? 'is-visible' : ''} ${className}`}
-      style={delay ? ({ '--reveal-delay': `${delay}ms` } as CSSProperties) : undefined}
+      style={delay ? ({ '--reveal-delay': `${Math.min(delay, 60)}ms` } as CSSProperties) : undefined}
     >
       {children}
     </div>

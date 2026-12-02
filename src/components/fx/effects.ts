@@ -43,7 +43,8 @@ export function useSmoothScroll() {
       if (cancelled) return
       const lenis = new Lenis({
         duration: 1.1,
-        anchors: { offset: -88 },
+        // landing offset comes from CSS scroll-padding-top (Lenis reads it)
+        anchors: true,
         // let the command palette / dialogs scroll natively
         prevent: (node) => node.closest?.('[data-lenis-prevent]') != null,
       })
@@ -64,11 +65,18 @@ export function useSmoothScroll() {
   }, [])
 }
 
+/** Scroll the page by `dy` pixels, through Lenis when it is running. */
+export function scrollByPx(dy: number) {
+  const lenis = (window as unknown as { __lenis?: { scrollTo: (t: number, o?: object) => void } }).__lenis
+  if (lenis) lenis.scrollTo(window.scrollY + dy, { duration: 0.6 })
+  else window.scrollBy({ top: dy, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
 /** Scroll to an element id, through Lenis when it is running. */
 export function scrollToId(id: string) {
   const el = document.getElementById(id)
   if (!el) return
-  const lenis = (window as unknown as { __lenis?: { scrollTo: (t: HTMLElement, o: object) => void } }).__lenis
-  if (lenis) lenis.scrollTo(el, { offset: id === 'top' ? 0 : -88 })
+  const lenis = (window as unknown as { __lenis?: { scrollTo: (t: HTMLElement, o?: object) => void } }).__lenis
+  if (lenis) lenis.scrollTo(el)
   else el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }

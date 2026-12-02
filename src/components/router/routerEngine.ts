@@ -1,4 +1,4 @@
-import { hero } from '../../data/content'
+import { routerDemo } from '../../data/content'
 import { GEO, inCurve, outCurve, pointAt, sparkPoints, warmStart, type Decision, type Priority } from './routerSim'
 
 /**
@@ -7,7 +7,7 @@ import { GEO, inCurve, outCurve, pointAt, sparkPoints, warmStart, type Decision,
  * - prefers-reduced-motion: no animation, hover highlighting still works.
  */
 
-const R = hero.router
+const R = routerDemo
 const DUR = { in: 1.0, score: 0.42, out: 0.85 }
 const SPAWN = 0.62
 

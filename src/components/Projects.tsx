@@ -1,6 +1,7 @@
 import { projects, type Project } from '../data/content'
 import { ArrowUpRight, GitHub } from './Icons'
 import { Reveal } from './Reveal'
+import { RouterViz } from './router/RouterViz'
 import { Section } from './ui'
 
 function Flow({ steps }: { steps: string[] }) {
@@ -30,7 +31,9 @@ function Card({ p, index }: { p: Project; index: number }) {
     ['Result', p.result],
   ]
   return (
-    <article className="group relative flex h-full flex-col bg-bg p-6 transition-colors duration-300 before:absolute before:inset-x-0 before:top-0 before:h-px before:origin-left before:scale-x-0 before:bg-accent before:transition-transform before:duration-500 hover:bg-surface hover:before:scale-x-100 sm:p-8">
+    <article
+      id={`project-${p.slug}`}
+      className="group relative flex h-full flex-col bg-bg p-6 transition-colors duration-300 before:absolute before:inset-x-0 before:top-0 before:h-px before:origin-left before:scale-x-0 before:bg-accent before:transition-transform before:duration-500 hover:bg-surface hover:before:scale-x-100 sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <span className="label">
           <span className="text-accent">P</span>/{String(index + 1).padStart(2, '0')}
@@ -47,12 +50,7 @@ function Card({ p, index }: { p: Project; index: number }) {
             <ArrowUpRight width={12} height={12} />
             <span className="sr-only"> for {p.title} on GitHub (opens in a new tab)</span>
           </a>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-subtle">
-            <GitHub width={14} height={14} />
-            Repo soon
-          </span>
-        )}
+        ) : null}
       </div>
 
       <h3 className="mt-6 text-[1.375rem] font-medium leading-snug tracking-[-0.02em]">{p.title}</h3>
@@ -61,6 +59,12 @@ function Card({ p, index }: { p: Project; index: number }) {
       <div className="mt-6">
         <Flow steps={p.flow} />
       </div>
+
+      {p.preview === 'router' && (
+        <div className="mt-6">
+          <RouterViz />
+        </div>
+      )}
 
       {p.image && (
         <img
@@ -97,7 +101,7 @@ function Card({ p, index }: { p: Project; index: number }) {
 export function Projects() {
   return (
     <Section id="projects">
-      <div className="grid gap-px border border-line bg-line md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px border border-line bg-line md:grid-cols-2 [&>*]:min-w-0">
         {projects.map((p, i) => (
           <Reveal key={p.title} delay={(i % 2) * 90} className="h-full">
             <Card p={p} index={i} />

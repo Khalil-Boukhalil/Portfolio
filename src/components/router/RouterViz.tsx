@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { hero } from '../../data/content'
+import { routerDemo } from '../../data/content'
 import { GEO, VB, inCurve, outCurve, sparkPoints, toPath, warmStart, type Priority } from './routerSim'
 
-const R = hero.router
+const R = routerDemo
 const PARTICLES = 12
 
 const decisionText = (d: { id: number; intent: string; priority: string; model: number }) =>

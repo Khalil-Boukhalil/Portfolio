@@ -64,23 +64,26 @@ export const hero = {
     { label: 'From', value: 'January 2027' },
     { label: 'Based in', value: 'Paris, France' },
   ],
-  /**
-   * LLM router visualization. Purely a simulation: every number it shows is
-   * generated in the browser and labelled "SIMULATION · illustrative".
-   */
-  router: {
-    title: 'router.live',
-    tag: 'SIMULATION · illustrative',
-    sources: ['chat', 'agent', 'batch'],
-    models: ['GPT', 'Claude', 'Gemini'],
-    intents: ['classify', 'summarise', 'extract', 'draft', 'reason', 'code', 'translate'],
-    priorities: ['cost', 'latency', 'quality'],
-  },
   cta: {
     primary: { label: 'View work', href: '#projects' },
     cv: { label: 'Download CV' },
     contact: { label: 'Contact', href: '#contact' },
   },
+}
+
+/* ── LLM router demo (preview on the Multi-Model LLM Router project card) ─── */
+
+/**
+ * Purely a simulation: every number it shows is generated in the browser and
+ * labelled "SIMULATION · illustrative".
+ */
+export const routerDemo = {
+  title: 'router.live',
+  tag: 'SIMULATION · illustrative',
+  sources: ['chat', 'agent', 'batch'],
+  models: ['GPT', 'Claude', 'Gemini'],
+  intents: ['classify', 'summarise', 'extract', 'draft', 'reason', 'code', 'translate'],
+  priorities: ['cost', 'latency', 'quality'],
 }
 
 /* ── About ──────────────────────────────────────────────────────────────── */
@@ -181,6 +184,8 @@ export const experience: Experience[] = [
 /* ── Projects ───────────────────────────────────────────────────────────── */
 
 export type Project = {
+  /** Used for anchors (#project-<slug>) and the career graph. */
+  slug: string
   title: string
   context?: string
   problem: string
@@ -189,8 +194,10 @@ export type Project = {
   /** Short pipeline rendered as a mini flow diagram on the card. */
   flow: string[]
   stack: string[]
-  /** TODO: paste the repository URL. Leave '' to show "link pending". */
+  /** Public repository URL. Leave '' when the repo is private (no label is shown). */
   github: string
+  /** Live preview shown on the card. */
+  preview?: 'router'
   /** TODO: optional screenshot path in /public (e.g. 'projects/router.png'). */
   image?: string
 }
@@ -201,6 +208,7 @@ export type Project = {
  */
 export const projects: Project[] = [
   {
+    slug: 'llm-router',
     title: 'Multi-Model LLM Router',
     context: 'Built during the CTC-ARCH internship',
     problem:
@@ -211,10 +219,12 @@ export const projects: Project[] = [
       'Evaluated on ~400 benchmark samples and eight routing signals; part of the internal AI platform used at CTC-ARCH.',
     flow: ['request', 'intent + signals', 'router', 'model'],
     stack: ['LLM routing', 'OpenAI', 'Anthropic', 'Google', 'Evaluation'],
-    github: '', // TODO: add GitHub link
+    preview: 'router',
+    github: '', // private repo
     image: undefined, // TODO: add screenshot
   },
   {
+    slug: 'docurag',
     title: 'DocuRAG',
     context: 'Document Q&A with source citations',
     problem: 'Answers drawn from internal documents are only useful if people can verify where they came from.',
@@ -223,10 +233,11 @@ export const projects: Project[] = [
     result: 'Every answer links back to its sources; packaged with Docker for repeatable deployment.',
     flow: ['documents', 'FAISS + BM25', 'LLM', 'cited answer'],
     stack: ['Python', 'FastAPI', 'React', 'FAISS', 'BM25', 'JWT', 'Docker'],
-    github: '', // TODO: add GitHub link
+    github: '', // private repo
     image: undefined, // TODO: add screenshot
   },
   {
+    slug: 'multi-agent',
     title: 'GenAI Multi-Agent Automation System',
     context: 'Extraction, drafting and human validation',
     problem: 'Document workflows need automation, but the final call has to stay with a person.',
@@ -235,21 +246,291 @@ export const projects: Project[] = [
     result: 'Non-technical users can review and approve agent output without touching code.',
     flow: ['extract', 'draft', 'human review', 'approved'],
     stack: ['Python', 'FastAPI', 'Streamlit', 'LLM agents', 'Human-in-the-loop'],
-    github: '', // TODO: add GitHub link
+    github: 'https://github.com/Khalil-Boukhalil/GenAi',
     image: undefined, // TODO: add screenshot
   },
   {
+    slug: 'tyrvon-atlas',
     title: 'Tyrvon Atlas',
-    context: 'Desktop app',
+    context: 'Tyrvon Atlas, a Tyrvon desktop app',
     problem: 'Progress across interdependent pieces of work is hard to keep accurate by hand.',
-    solution: 'A desktop app with a dependency graph where progress rolls up automatically.',
+    solution: 'Tyrvon Atlas, a Tyrvon desktop app, maps work as a dependency graph where progress rolls up automatically.',
     result: 'Built with Tauri v2, React and SQLite as a native desktop application.',
     flow: ['tasks', 'dependency graph', 'progress rollup'],
     stack: ['Tauri v2', 'React', 'SQLite'],
-    github: '', // TODO: add GitHub link
+    github: '', // private repo
     image: undefined, // TODO: add screenshot
   },
 ]
+
+/* ── Career graph (hero) ──────────────────────────────────────────────────
+ *  My career drawn as a neural network, read left → right in layers.
+ *  Edit freely: nodes are placed automatically by `layer` and list order
+ *  (top → bottom on desktop, left → right on mobile). Edges always point
+ *  from an earlier layer to a later one.
+ */
+
+export type GraphNodeType = 'education' | 'experience' | 'skill' | 'project' | 'founder'
+
+export type GraphNode = {
+  id: string
+  /** Label on the graph. Use \n for a second line. */
+  label: string
+  /** 0 input · 1 experience · 2 capabilities · 3 projects · 4 output */
+  layer: 0 | 1 | 2 | 3 | 4
+  type: GraphNodeType
+  /** 1 – 3: node size. */
+  weight: 1 | 2 | 3
+  /** Tooltip */
+  title: string
+  role: string
+  dates?: string
+  description: string
+  tags: string[]
+  /** Click target: a section (#experience) or a project card (#project-<slug>). */
+  href: string
+}
+
+export const careerGraph: {
+  title: string
+  layers: string[]
+  nodes: GraphNode[]
+  /** [from, to]. A third value `true` marks a long-range link (drawn fainter). */
+  edges: [string, string, true?][]
+} = {
+  title: 'career.graph',
+  layers: ['Input', 'Experience', 'Capabilities', 'Projects', 'Output'],
+  nodes: [
+    // ── Input: education
+    {
+      id: 'liu',
+      label: 'LIU',
+      layer: 0,
+      type: 'education',
+      weight: 2,
+      title: 'Lebanese International University',
+      role: 'BSc Computer Science',
+      dates: '2021 – 2024',
+      description: 'Bachelor of Science in Computer Science.',
+      tags: ['BSc', 'Computer Science'],
+      href: '#education',
+    },
+    {
+      id: 'cnam',
+      label: 'CNAM\nParis',
+      layer: 0,
+      type: 'education',
+      weight: 3,
+      title: 'CNAM Paris',
+      role: "Master's in AI for Connected Industries (AI4CI)",
+      dates: '2024 – Present',
+      description: 'M2 in Artificial Intelligence, in Paris.',
+      tags: ['M2', 'Artificial Intelligence', 'AI4CI'],
+      href: '#education',
+    },
+    // ── Hidden 1: experience
+    {
+      id: 'matech',
+      label: 'MA Tech',
+      layer: 1,
+      type: 'experience',
+      weight: 1,
+      title: 'MA Tech',
+      role: 'Full-Stack Developer Intern',
+      dates: 'Jun – Sep 2024',
+      description: 'Built React.js and Node.js features: dashboards, backend services and APIs.',
+      tags: ['React.js', 'Node.js', 'REST APIs'],
+      href: '#experience',
+    },
+    {
+      id: 'safo',
+      label: 'Safo\nSystems',
+      layer: 1,
+      type: 'experience',
+      weight: 2,
+      title: 'Safo Systems',
+      role: 'AI Agents Developer Intern',
+      dates: 'Jul – Sep 2025',
+      description: 'Python multi-agent workflows for document generation: drafting, validation and human approval.',
+      tags: ['Python', 'Multi-agent', 'Tool calling', 'LLM APIs'],
+      href: '#experience',
+    },
+    {
+      id: 'ctc',
+      label: 'CTC-ARCH',
+      layer: 1,
+      type: 'experience',
+      weight: 3,
+      title: 'CTC-ARCH Pty Ltd',
+      role: 'AI Engineer Intern · Remote, Sydney',
+      dates: 'Jul – Nov 2026',
+      description: 'Designed an internal AI platform of 11 services and built six core services for ~12 employees.',
+      tags: ['RAG', 'LLM routing', 'AI governance', 'Workflow analysis'],
+      href: '#experience',
+    },
+    // ── Hidden 2: capabilities
+    {
+      id: 'fullstack',
+      label: 'Full-Stack',
+      layer: 2,
+      type: 'skill',
+      weight: 1,
+      title: 'Full-Stack',
+      role: 'Capability',
+      description: 'The APIs, dashboards and apps around the AI.',
+      tags: ['FastAPI', 'React', 'Next.js', 'PostgreSQL'],
+      href: '#skills',
+    },
+    {
+      id: 'agents',
+      label: 'AI Agents',
+      layer: 2,
+      type: 'skill',
+      weight: 2,
+      title: 'AI Agents',
+      role: 'Capability',
+      description: 'Multi-agent workflows with tool calling and human approval.',
+      tags: ['Multi-agent', 'Tool calling', 'LLM APIs', 'Human-in-the-loop'],
+      href: '#skills',
+    },
+    {
+      id: 'rag',
+      label: 'RAG',
+      layer: 2,
+      type: 'skill',
+      weight: 2,
+      title: 'RAG',
+      role: 'Capability',
+      description: 'Question answering over company documents, with hybrid retrieval and source citations.',
+      tags: ['FAISS', 'BM25', 'pgvector', 'Citations'],
+      href: '#skills',
+    },
+    {
+      id: 'routing',
+      label: 'LLM\nRouting',
+      layer: 2,
+      type: 'skill',
+      weight: 2,
+      title: 'LLM Routing',
+      role: 'Capability',
+      description: 'Intent-based model selection balancing cost, quality and latency across OpenAI, Anthropic and Google.',
+      tags: ['RouteLLM', 'Arch-Router', 'Evaluation'],
+      href: '#skills',
+    },
+    {
+      id: 'governance',
+      label: 'AI\nGovernance',
+      layer: 2,
+      type: 'skill',
+      weight: 2,
+      title: 'AI Governance',
+      role: 'Capability',
+      description: 'Role-based access, human review, quotas, audit logs, usage monitoring and cost tracking.',
+      tags: ['RBAC', 'Audit logs', 'Human review', 'Cost tracking'],
+      href: '#skills',
+    },
+    {
+      id: 'ba',
+      label: 'Business\nAnalysis',
+      layer: 2,
+      type: 'skill',
+      weight: 2,
+      title: 'Business Analysis',
+      role: 'Capability',
+      description: 'Workflow analysis, requirements and AI transformation roadmaps.',
+      tags: ['Requirements', 'Workflow analysis', 'AI roadmaps', 'ROI & cost'],
+      href: '#skills',
+    },
+    // ── Hidden 3: projects
+    {
+      id: 'atlas',
+      label: 'Tyrvon\nAtlas',
+      layer: 3,
+      type: 'project',
+      weight: 1,
+      title: 'Tyrvon Atlas',
+      role: 'Project · Tyrvon desktop app',
+      description: 'A dependency graph where progress rolls up automatically.',
+      tags: ['Tauri v2', 'React', 'SQLite'],
+      href: '#project-tyrvon-atlas',
+    },
+    {
+      id: 'multiagent',
+      label: 'Multi-Agent\nSystem',
+      layer: 3,
+      type: 'project',
+      weight: 2,
+      title: 'GenAI Multi-Agent System',
+      role: 'Project',
+      description: 'Three LLM agents for extraction, drafting and human validation.',
+      tags: ['Python', 'FastAPI', 'Streamlit', 'Human-in-the-loop'],
+      href: '#project-multi-agent',
+    },
+    {
+      id: 'docurag',
+      label: 'DocuRAG',
+      layer: 3,
+      type: 'project',
+      weight: 2,
+      title: 'DocuRAG',
+      role: 'Project',
+      description: 'Document Q&A with source citations, using FAISS + BM25 hybrid retrieval.',
+      tags: ['FastAPI', 'React', 'FAISS', 'Docker'],
+      href: '#project-docurag',
+    },
+    {
+      id: 'router',
+      label: 'LLM\nRouter',
+      layer: 3,
+      type: 'project',
+      weight: 3,
+      title: 'Multi-Model LLM Router',
+      role: 'Project · CTC-ARCH internship',
+      dates: '2026',
+      description: 'Routes each request across OpenAI, Anthropic and Google models; evaluated on ~400 benchmark samples.',
+      tags: ['LLM routing', 'Evaluation', '8 routing signals'],
+      href: '#project-llm-router',
+    },
+    // ── Output
+    {
+      id: 'tyrvon',
+      label: 'TYRVON',
+      layer: 4,
+      type: 'founder',
+      weight: 3,
+      title: 'Tyrvon',
+      role: 'Founder',
+      dates: '2026 – Present',
+      description: 'AI solutions company building AI agents, workflow automation and custom AI platforms.',
+      tags: ['AI agents', 'Automation', 'AI platforms'],
+      href: '#experience',
+    },
+  ],
+  edges: [
+    ['liu', 'matech'],
+    ['cnam', 'safo'],
+    ['cnam', 'ctc'],
+    ['matech', 'fullstack'],
+    ['safo', 'agents'],
+    ['ctc', 'rag'],
+    ['ctc', 'routing'],
+    ['ctc', 'governance'],
+    ['ctc', 'ba'],
+    ['ctc', 'tyrvon', true], // CTC-ARCH is a Tyrvon client
+    ['fullstack', 'atlas'],
+    ['fullstack', 'multiagent'],
+    ['fullstack', 'docurag'],
+    ['fullstack', 'tyrvon', true],
+    ['agents', 'multiagent'],
+    ['agents', 'tyrvon', true],
+    ['rag', 'docurag'],
+    ['routing', 'router'],
+    ['governance', 'multiagent'],
+    ['governance', 'tyrvon', true],
+    ['ba', 'tyrvon', true],
+    ['atlas', 'tyrvon'],
+  ],
+}
 
 /* ── Skills ─────────────────────────────────────────────────────────────── */
 

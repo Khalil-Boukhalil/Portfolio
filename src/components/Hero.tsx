@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { hero, site } from '../data/content'
 import { Magnetic } from './fx/Magnetic'
 import { Typed } from './fx/Typed'
-import { RouterViz } from './hero/RouterViz'
+import { CareerGraph } from './graph/CareerGraph'
 import { ArrowRight, Download } from './Icons'
 import { Button, cvHref } from './ui'
 
@@ -13,7 +13,7 @@ function NameReveal({ name }: { name: string }) {
   return (
     <h1
       id="hero-title"
-      className="text-[clamp(3.5rem,9vw,8rem)] font-semibold leading-[0.9] tracking-[-0.055em]"
+      className="text-[clamp(2.75rem,20.5cqi,8rem)] font-semibold leading-[0.9] tracking-[-0.055em]"
     >
       <span className="sr-only">{name}</span>
       <span aria-hidden="true">
@@ -74,7 +74,7 @@ export function Hero() {
 
       <div className="wrap pb-14 pt-28 sm:pt-32 lg:pb-20 lg:pt-36">
         <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-14 xl:gap-20">
-          <m.div style={{ y: p(textY) as never, opacity: p(fade) as never }}>
+          <m.div className="@container" style={{ y: p(textY) as never, opacity: p(fade) as never }}>
             <p
               className="chip animate-fade gap-2 py-1.5 pl-2 pr-3 text-[11px]"
               style={{ animationDelay: '60ms' }}
@@ -146,12 +146,12 @@ export function Hero() {
           </m.div>
 
           <m.div style={{ y: p(vizY) as never }}>
-            <div style={{ animationDelay: '400ms' }} className="relative animate-fade">
+            <div style={{ animationDelay: '400ms' }} className="relative mx-auto max-w-[34rem] animate-fade lg:max-w-none">
               <div
                 aria-hidden="true"
                 className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_50%_at_50%_45%,rgb(45_212_191/0.16),transparent_70%)]"
               />
-              <RouterViz />
+              <CareerGraph />
             </div>
           </m.div>
         </div>
