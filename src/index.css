@@ -75,6 +75,107 @@
     transform: translateY(300%);
   }
 }
+@keyframes nudge-down {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate3d(0, 3px, 0);
+  }
+}
+/* project previews (transform/opacity only) */
+@keyframes pv-scan {
+  0%,
+  22% {
+    transform: none;
+  }
+  33%,
+  55% {
+    transform: translate3d(0, calc(100% + 0.5rem), 0);
+  }
+  66%,
+  92% {
+    transform: translate3d(0, calc(200% + 1rem), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pv-cite {
+  0%,
+  66% {
+    opacity: 0.15;
+    transform: scale(0.9);
+  }
+  74%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+@keyframes pv-agent {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  22% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0;
+  }
+}
+@keyframes pv-human {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  78%,
+  94% {
+    opacity: 1;
+  }
+}
+@keyframes pv-travel {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  76% {
+    transform: translate3d(100%, -50%, 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: translate3d(100%, -50%, 0);
+    opacity: 0;
+  }
+}
+@keyframes pv-rise {
+  from {
+    transform: translate3d(0, 25%, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+@keyframes pv-bar {
+  0% {
+    transform: scaleX(0);
+  }
+  55%,
+  100% {
+    transform: scaleX(var(--to, 1));
+  }
+}
 @keyframes caret {
   50% {
     opacity: 0;
@@ -157,6 +258,40 @@
   }
   .btn-glow:hover::before {
     opacity: 1;
+  }
+
+  .nudge-down {
+    display: inline-block;
+    animation: nudge-down 1.8s ease-in-out infinite;
+  }
+
+  .pv-scan {
+    animation: pv-scan 4.5s var(--ease-out-expo) infinite;
+  }
+  .pv-cite {
+    animation: pv-cite 4.5s ease-out infinite;
+  }
+  .pv-agent {
+    opacity: 0;
+    animation: pv-agent 3.6s ease-in-out infinite;
+  }
+  .pv-human {
+    opacity: 0;
+    animation: pv-human 3.6s ease-in-out infinite;
+  }
+  .pv-travel {
+    animation: pv-travel 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .pv-rise {
+    animation: pv-rise 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .pv-bar {
+    transform: scaleX(var(--to, 1));
+    animation: pv-bar 3.2s var(--ease-out-expo) infinite alternate;
+  }
+  /* previews pause while their card is offscreen */
+  [data-run='false'] [class*='pv-'] {
+    animation-play-state: paused;
   }
 
   /* Career graph nodes (SVG links): focus ring is drawn by the graph itself */

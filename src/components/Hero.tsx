@@ -143,10 +143,26 @@ export function Hero() {
                 </Button>
               </Magnetic>
             </div>
+
+            {/* stacked layouts: the graph sits below, so point to it */}
+            <a
+              href="#career-graph"
+              className="group mt-9 inline-flex animate-fade items-center gap-2 font-mono text-[12px] text-subtle transition-colors hover:text-fg lg:hidden"
+              style={{ animationDelay: '1100ms' }}
+            >
+              <span aria-hidden="true" className="nudge-down text-accent">
+                ↓
+              </span>
+              explore my career graph
+            </a>
           </m.div>
 
           <m.div style={{ y: p(vizY) as never }}>
-            <div style={{ animationDelay: '400ms' }} className="relative mx-auto max-w-[34rem] animate-fade lg:max-w-none">
+            <div
+              id="career-graph"
+              style={{ animationDelay: '400ms' }}
+              className="relative mx-auto max-w-[34rem] animate-fade lg:max-w-none"
+            >
               <div
                 aria-hidden="true"
                 className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_50%_at_50%_45%,rgb(45_212_191/0.16),transparent_70%)]"

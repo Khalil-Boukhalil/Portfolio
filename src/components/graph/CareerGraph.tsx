@@ -30,7 +30,6 @@ function accessibleName(n: GraphNode) {
 
 type NodeHandlers = (id: string) => {
   onPointerEnter: (e: RPointerEvent) => void
-  onPointerMove: (e: RPointerEvent) => void
   onPointerLeave: (e: RPointerEvent) => void
   onPointerDown: (e: RPointerEvent) => void
   onFocus: (e: React.FocusEvent<Element>) => void
@@ -58,7 +57,8 @@ function GraphSvg({
   const V = VIEW[variant]
   const id = (s: string) => `cg-${variant}-${s}`
   const dim = lit != null
-  const fs = variant === 'h' ? 10.5 : 8.5
+  // viewBox units; renders at ≥ 11.5px on desktop and ≥ 11px on a 360px phone
+  const fs = variant === 'h' ? 12 : 13
 
   return (
     <svg
@@ -171,20 +171,20 @@ function GraphSvg({
             )}
             <text
               x={n.x}
-              y={n.y + n.r + (founder ? 19 : 13)}
+              y={n.y + n.r + (founder ? 21 : 15)}
               textAnchor="middle"
               className="font-mono"
               fontSize={founder ? fs + 1 : fs}
               fontWeight={founder ? 600 : 400}
               letterSpacing={founder ? '0.14em' : undefined}
-              fill={founder ? '#ccfbf1' : isActive ? '#ededef' : '#a1a4ab'}
+              fill={founder ? '#ccfbf1' : isActive ? '#ffffff' : '#d6d8dd'}
               stroke="#0c0c0e"
-              strokeWidth="3"
+              strokeWidth="4"
               strokeLinejoin="round"
               paintOrder="stroke"
             >
               {lines.map((t, i) => (
-                <tspan key={i} x={n.x} dy={i === 0 ? 0 : '1.2em'}>
+                <tspan key={i} x={n.x} dy={i === 0 ? 0 : '1.15em'}>
                   {/* trailing space keeps "LLM Routing" one phrase in the accessible text */}
                   {i < lines.length - 1 ? `${t} ` : t}
                 </tspan>
@@ -198,7 +198,7 @@ function GraphSvg({
       <g
         aria-hidden="true"
         className="font-mono"
-        fontSize={variant === 'h' ? 8.5 : 7.5}
+        fontSize={variant === 'h' ? 9.5 : 10}
         letterSpacing="0.14em"
         fill="#81858e"
       >
@@ -206,11 +206,11 @@ function GraphSvg({
           const any = L.nodes.find((n) => n.layer === l)
           if (!any) return null
           return variant === 'h' ? (
-            <text key={name} x={any.x} y={V.h - 6} textAnchor="middle">
+            <text key={name} x={any.x} y={V.h - 4} textAnchor="middle">
               {name.toUpperCase()}
             </text>
           ) : (
-            <text key={name} x={4} y={any.y - (l === 4 ? 30 : 26)} textAnchor="start">
+            <text key={name} x={4} y={any.y - (l === 4 ? 34 : 28)} textAnchor="start">
               {name.toUpperCase()}
             </text>
           )
@@ -228,13 +228,13 @@ function GraphSvg({
 export function CareerGraph() {
   const [active, setActive] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('hover')
+  const [docked, setDocked] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
   const svgH = useRef<SVGSVGElement>(null)
   const svgV = useRef<SVGSVGElement>(null)
   const engines = useRef<GraphEngine[]>([])
   const pointerType = useRef<string>('mouse')
-  const pointer = useRef({ x: 0, y: 0 })
 
   const byId = useMemo(() => new Map(G.nodes.map((n) => [n.id, n])), [])
   const lit = useMemo(() => (active ? lineage(active) : null), [active])
@@ -261,17 +261,26 @@ export function CareerGraph() {
   useEffect(() => engines.current.forEach((e) => e.focus(active)), [active])
 
   /*
-   * ── tooltip placement (direct style writes; no renders on pointer move)
-   * Candidate spots around the anchor (cursor, or the node for keyboard/touch)
-   * are scored by how many highlighted nodes they would cover and how much of
-   * the card would fall outside the viewport. The winning side is kept for the
-   * whole hover so the card does not jump around.
+   * ── tooltip placement
+   * The card is pinned to a corner of the graph area, preferring the corner
+   * opposite the active node, and never one that covers a connected node
+   * (anything on a path through it) if another corner is clear.
    */
-  const side = useRef<{ id: string | null; dx: number; dy: number; extra: number }>({ id: null, dx: 1, dy: 1, extra: 0 })
+  const placed = useRef<string | null>(null)
   const place = () => {
     const tip = tipRef.current
     const panel = panelRef.current
     if (!tip || !panel || !active) return
+    if (docked) {
+      // card sits under the graph: bring it into view if needed
+      if (placed.current !== active) {
+        const r = tip.getBoundingClientRect()
+        const below = r.bottom - (window.innerHeight - 12)
+        if (below > 0) scrollByPx(below)
+      }
+      placed.current = active
+      return
+    }
     const svg = svgH.current && svgH.current.getBoundingClientRect().width > 0 ? svgH.current : svgV.current
     if (!svg) return
     const variant = svg.dataset.variant as Variant
@@ -282,63 +291,51 @@ export function CareerGraph() {
     const toPanel = (n: { x: number; y: number }) => ({ x: sr.left - pr.left + n.x * s, y: sr.top - pr.top + n.y * s })
     const tw = tip.offsetWidth
     const th = tip.offsetHeight
-    const pad = 8
+    const pad = 10
+    // graph area: between the panel header and the legend
+    const top = ((panel.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) + pad
+    const bottom = sr.bottom - pr.top - pad
 
-    const self = L.byId.get(active)!
-    const anchor =
-      mode === 'hover' ? { x: pointer.current.x - pr.left, y: pointer.current.y - pr.top } : toPanel(self)
-    const off = mode === 'hover' ? 18 : (self.r + 10) * s
-    // prefer to stay below the panel header (soft: covering the node itself is worse)
-    const headerH = (panel.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0
-    const clampX = (x: number) => Math.max(pad, Math.min(x, pr.width - tw - pad))
-    const clampY = (y: number) => Math.max(pad, Math.min(y, pr.height - th - pad))
-    const spot = (dx: number, dy: number, extra: number) => ({
-      dx,
-      dy,
-      extra,
-      x: clampX(dx > 0 ? anchor.x + off : dx < 0 ? anchor.x - tw - off : anchor.x - tw / 2),
-      y: clampY(dy > 0 ? anchor.y + off + extra : anchor.y - th - off - extra),
-    })
-
-    const cached = side.current
-    let best = cached.id === active ? spot(cached.dx, cached.dy, cached.extra) : null
-    if (!best) {
-      const litNodes = L.nodes
-        .filter((n) => !lit || lit.nodes.has(n.id))
-        .map((n) => ({ ...toPanel(n), self: n.id === active }))
-      const litPts = L.edges
-        .filter((e) => lit?.edges.has(e.i))
-        .flatMap((e) => [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => toPanel(pointAt(e.curve, t))))
-      const within = (p: { x: number; y: number }, c: { x: number; y: number }, m: number) =>
+    const self = toPanel(L.byId.get(active)!)
+    const opposite = { x: self.x < pr.width / 2 ? 1 : 0, y: self.y < (top + bottom) / 2 ? 1 : 0 }
+    const corners = [0, 1].flatMap((cx) =>
+      [0, 1].map((cy) => ({
+        cx,
+        cy,
+        x: cx ? pr.width - tw - pad : pad,
+        y: cy ? Math.max(top, bottom - th) : top,
+      })),
+    )
+    const connected = L.nodes.filter((n) => lit?.nodes.has(n.id)).map((n) => ({ ...toPanel(n), self: n.id === active }))
+    const litPts = L.edges
+      .filter((e) => lit?.edges.has(e.i))
+      .flatMap((e) => [0.25, 0.5, 0.75].map((t) => toPanel(pointAt(e.curve, t))))
+    const score = (c: (typeof corners)[number]) => {
+      const inside = (p: { x: number; y: number }, m: number) =>
         p.x > c.x - m && p.x < c.x + tw + m && p.y > c.y - m && p.y < c.y + th + m
-      const score = (c: { x: number; y: number; extra: number }) => {
-        let v = 0
-        for (const n of litNodes) if (within(n, c, 10)) v += n.self ? 1000 : 5
-        for (const p of litPts) if (within(p, c, 2)) v += 0.6
-        const top = pr.top + c.y
-        const offscreen = Math.max(0, -top) + Math.max(0, top + th - window.innerHeight)
-        return v + offscreen * (mode === 'hover' ? 0.5 : 0.04) + Math.max(0, headerH + 6 - c.y) * 0.15 + c.extra * 0.03
-      }
-      const candidates = [1, -1, 0].flatMap((dx) => [1, -1].flatMap((dy) => [0, 56, 112].map((ex) => spot(dx, dy, ex))))
-      best = candidates.reduce((a, c) => (score(c) < score(a) ? c : a))
+      let v = (c.cx !== opposite.x ? 3 : 0) + (c.cy !== opposite.y ? 2 : 0)
+      for (const n of connected) if (inside(n, 14)) v += n.self ? 1000 : 40
+      for (const p of litPts) if (inside(p, 0)) v += 0.5
+      return v
     }
-    const fresh = cached.id !== active
-    side.current = { id: active, dx: best.dx, dy: best.dy, extra: best.extra }
+    const best = corners.reduce((a, c) => (score(c) < score(a) ? c : a))
     tip.style.left = `${best.x}px`
     tip.style.top = `${best.y}px`
+
     // tap / keyboard: nudge the page so the whole card is in view
-    if (fresh && mode !== 'hover') {
-      const top = pr.top + best.y
-      const below = top + th - (window.innerHeight - 12)
-      const above = 72 - top // clear of the fixed nav
+    if (placed.current !== active && mode !== 'hover') {
+      const y = pr.top + best.y
+      const below = y + th - (window.innerHeight - 12)
+      const above = 76 - y // clear of the fixed nav
       if (below > 0) scrollByPx(below)
       else if (above > 0) scrollByPx(-above)
     }
+    placed.current = active
   }
   useIsoLayoutEffect(() => {
-    side.current.id = null
+    placed.current = null
     place()
-  }, [active, mode])
+  }, [active, mode, docked])
 
   /* ── dismiss: Escape anywhere, tap outside ── */
   useEffect(() => {
@@ -364,6 +361,7 @@ export function CareerGraph() {
   }
 
   const show = (id: string, how: Mode) => {
+    setDocked(!window.matchMedia('(min-width: 768px)').matches)
     setMode(how)
     setActive(id)
   }
@@ -372,13 +370,7 @@ export function CareerGraph() {
     onPointerEnter: (e) => {
       pointerType.current = e.pointerType
       if (e.pointerType !== 'mouse') return
-      pointer.current = { x: e.clientX, y: e.clientY }
       show(id, 'hover')
-    },
-    onPointerMove: (e) => {
-      if (e.pointerType !== 'mouse' || mode !== 'hover') return
-      pointer.current = { x: e.clientX, y: e.clientY }
-      place()
     },
     onPointerLeave: (e) => {
       if (e.pointerType === 'mouse' && mode === 'hover') setActive(null)
@@ -432,6 +424,62 @@ export function CareerGraph() {
         <GraphSvg variant="v" active={active} lit={lit} handlers={handlers} svgRef={svgV} className="md:hidden" />
       </div>
 
+      {/* tooltip */}
+      <AnimatePresence>
+        {node && st && (
+          <m.div
+            key="tip"
+            ref={tipRef}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className={
+              docked
+                ? // phones: in the panel's flow under the graph, so it can never cover a node
+                  'glass relative z-20 mx-3 mb-3 rounded-xl bg-[#0d0e10] p-3.5'
+                : `glass glass-blur absolute z-20 w-60 rounded-xl bg-[#0d0e10]/92 p-3 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)] ${
+                    mode === 'tap' ? '' : 'pointer-events-none'
+                  }`
+            }
+            style={docked ? undefined : { left: 0, top: 0 }}
+          >
+            <p
+              className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.12em] uppercase"
+              style={{ color: st.color }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.color }} aria-hidden="true" />
+              {st.label}
+              {mode !== 'tap' && (
+                <span className="ml-auto tracking-normal text-subtle normal-case">
+                  {mode === 'focus' ? 'enter' : 'click'} ↗
+                </span>
+              )}
+            </p>
+            <p className="mt-1.5 text-[14px] font-medium leading-snug tracking-[-0.01em] text-fg">{node.title}</p>
+            {node.role !== st.label && <p className="mt-0.5 text-[12px] leading-snug text-muted">{node.role}</p>}
+            {subline(node) && <p className="mt-1 font-mono text-[10.5px] text-subtle">{subline(node)}</p>}
+            <p className="mt-2 text-[12px] leading-[1.55] text-muted">{node.description}</p>
+            <ul className="mt-2.5 flex flex-wrap gap-1">
+              {node.tags.slice(0, 4).map((t) => (
+                <li key={t} className="chip px-2 text-[10px]">
+                  {t}
+                </li>
+              ))}
+            </ul>
+            {mode === 'tap' ? (
+              <button
+                type="button"
+                onClick={() => go(node)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[13px] font-medium text-accent-fg"
+              >
+                Open {node.href.startsWith('#project') ? 'project' : 'section'} →
+              </button>
+            ) : null}
+          </m.div>
+        )}
+      </AnimatePresence>
+
       {/* legend */}
       <div className="border-t border-line px-4 py-3">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-[10.5px] text-subtle" aria-hidden="true">
@@ -444,55 +492,6 @@ export function CareerGraph() {
         </ul>
       </div>
 
-      {/* tooltip */}
-      <AnimatePresence>
-        {node && st && (
-          <m.div
-            key="tip"
-            ref={tipRef}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`glass glass-blur absolute z-20 w-[15.5rem] origin-top-left rounded-xl bg-[#0d0e10]/90 p-3.5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)] ${
-              mode === 'tap' ? '' : 'pointer-events-none'
-            }`}
-            style={{ left: 0, top: 0 }}
-          >
-            <p
-              className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.12em] uppercase"
-              style={{ color: st.color }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.color }} aria-hidden="true" />
-              {st.label}
-            </p>
-            <p className="mt-2 text-[15px] font-medium leading-snug tracking-[-0.01em] text-fg">{node.title}</p>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{node.role}</p>
-            {subline(node) && <p className="mt-1 font-mono text-[10.5px] text-subtle">{subline(node)}</p>}
-            <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{node.description}</p>
-            <ul className="mt-3 flex flex-wrap gap-1">
-              {node.tags.slice(0, 4).map((t) => (
-                <li key={t} className="chip px-2 text-[10px]">
-                  {t}
-                </li>
-              ))}
-            </ul>
-            {mode === 'tap' ? (
-              <button
-                type="button"
-                onClick={() => go(node)}
-                className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[13px] font-medium text-accent-fg"
-              >
-                Open {node.href.startsWith('#project') ? 'project' : 'section'} →
-              </button>
-            ) : (
-              <p className="mt-3 font-mono text-[10px] text-subtle">
-                {mode === 'focus' ? 'enter' : 'click'} · open {node.href.startsWith('#project') ? 'project' : 'section'} ↗
-              </p>
-            )}
-          </m.div>
-        )}
-      </AnimatePresence>
 
       {/* screen-reader version of the graph */}
       <div className="sr-only">

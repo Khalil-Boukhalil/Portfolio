@@ -32,7 +32,6 @@ export const nav = [
   { id: 'projects', label: 'Projects' },
   { id: 'skills', label: 'Skills' },
   { id: 'education', label: 'Education' },
-  { id: 'languages', label: 'Languages' },
   { id: 'contact', label: 'Contact' },
 ] as const
 
@@ -40,12 +39,18 @@ export const nav = [
 
 export const sections = {
   about: { index: '01', label: 'About', title: 'Engineering AI that fits the business it serves.' },
-  experience: { index: '02', label: 'Experience', title: 'From workflow analysis to production systems.' },
-  projects: { index: '03', label: 'Selected projects', title: 'Systems I have designed and built.' },
-  skills: { index: '04', label: 'Skills', title: 'Technical depth with business context.' },
-  education: { index: '05', label: 'Education', title: 'Academic foundation.' },
-  languages: { index: '06', label: 'Languages', title: 'Working languages.' },
-  contact: { index: '07', label: 'Contact', title: "Let's build something that ships." },
+  founder: { index: '02', label: 'Founder', title: 'Tyrvon' },
+  experience: {
+    index: '03',
+    label: 'Experience',
+    title: 'From workflow analysis to production systems.',
+    intro:
+      'Three internships, each closer to production AI: full-stack features, then multi-agent workflows, then an internal AI platform.',
+  },
+  projects: { index: '04', label: 'Selected projects', title: 'Systems I have designed and built.' },
+  skills: { index: '05', label: 'Skills', title: 'Technical depth with business context.' },
+  education: { index: '06', label: 'Education & languages', title: 'Academic foundation.' },
+  contact: { index: '07', label: 'Contact', title: "Let's build AI that ships." },
 }
 
 /* ── Hero ───────────────────────────────────────────────────────────────── */
@@ -116,6 +121,8 @@ export type Experience = {
   /** Labelled highlights rendered with a mono tag (e.g. RAG, ROUTING). */
   highlights?: { label: string; text: string }[]
   clients?: string[]
+  /** What the company builds (founder band). */
+  focus?: string[]
   links?: Link[]
   tags?: string[]
   current?: boolean
@@ -131,6 +138,7 @@ export const experience: Experience[] = [
     summary:
       'AI solutions company building AI agents, workflow automation and custom AI platforms for businesses.',
     clients: ['CTC-ARCH', 'DIA Construction'],
+    focus: ['AI agents', 'Workflow automation', 'Custom AI platforms'],
     links: [
       { label: 'tyrvon.com', href: 'https://tyrvon.com' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/company/tyrvon' },
@@ -198,6 +206,8 @@ export type Project = {
   github: string
   /** Live preview shown on the card. */
   preview?: 'router'
+  /** Set to false to show "Case study soon" instead of opening a case study. */
+  caseStudy?: boolean
   /** TODO: optional screenshot path in /public (e.g. 'projects/router.png'). */
   image?: string
 }
@@ -251,6 +261,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'tyrvon-atlas',
+    caseStudy: false,
     title: 'Tyrvon Atlas',
     context: 'Tyrvon Atlas, a Tyrvon desktop app',
     problem: 'Progress across interdependent pieces of work is hard to keep accurate by hand.',
@@ -297,8 +308,15 @@ export const careerGraph: {
   nodes: GraphNode[]
   /** [from, to]. A third value `true` marks a long-range link (drawn fainter). */
   edges: [string, string, true?][]
+  /**
+   * Optional node order per layer for the phone layout (< 768px), where a
+   * crowded layer is staggered over two rows. Tuned so no line passes behind
+   * an unrelated node. Layers not listed use the order of `nodes`.
+   */
+  mobileOrder?: Partial<Record<0 | 1 | 2 | 3 | 4, string[]>>
 } = {
   title: 'career.graph',
+  mobileOrder: { 2: ['governance', 'fullstack', 'rag', 'agents', 'ba', 'routing'] },
   layers: ['Input', 'Experience', 'Capabilities', 'Projects', 'Output'],
   nodes: [
     // ── Input: education
@@ -503,7 +521,7 @@ export const careerGraph: {
       dates: '2026 – Present',
       description: 'AI solutions company building AI agents, workflow automation and custom AI platforms.',
       tags: ['AI agents', 'Automation', 'AI platforms'],
-      href: '#experience',
+      href: '#tyrvon',
     },
   ],
   edges: [
@@ -534,6 +552,7 @@ export const careerGraph: {
 
 /* ── Skills ─────────────────────────────────────────────────────────────── */
 
+/** Rendered top → bottom as an architecture stack: business on top, engineering at the base. */
 export const skills: { group: string; items: string[] }[] = [
   {
     group: 'Business Analysis & AI Governance',
@@ -549,10 +568,6 @@ export const skills: { group: string; items: string[] }[] = [
     ],
   },
   {
-    group: 'Data Science & ML',
-    items: ['Python', 'SQL', 'Data preprocessing', 'Model evaluation', 'Scikit-learn', 'PyTorch', 'TensorFlow'],
-  },
-  {
     group: 'Generative AI',
     items: [
       'LLM APIs (OpenAI, Anthropic, Google)',
@@ -561,6 +576,10 @@ export const skills: { group: string; items: string[] }[] = [
       'Multi-model routing',
       'Prompt engineering',
     ],
+  },
+  {
+    group: 'Data Science & ML',
+    items: ['Python', 'SQL', 'Data preprocessing', 'Model evaluation', 'Scikit-learn', 'PyTorch', 'TensorFlow'],
   },
   {
     group: 'Software Engineering',

@@ -31,32 +31,79 @@ export const cvHref = (file: string) => `${import.meta.env.BASE_URL}${file}`
 
 type SectionId = keyof typeof sections
 
-export function Section({ id, children }: { id: SectionId; children: ReactNode }) {
+/** Mono index + label, then a large headline. */
+export function SectionHead({
+  id,
+  intro,
+  className = '',
+  compact = false,
+  children,
+}: {
+  id: SectionId
+  intro?: ReactNode
+  className?: string
+  /** Smaller headline for narrow (sidebar) columns. */
+  compact?: boolean
+  children?: ReactNode
+}) {
   const s = sections[id]
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="relative border-t border-line">
-      <div className="wrap py-20 sm:py-24 lg:py-28">
-        <div className="grid gap-6 lg:grid-cols-[11rem_1fr] lg:gap-12">
-          <div>
-            <p className="label lg:sticky lg:top-24">
-              <span className="text-accent">{s.index}</span>
-              <span className="mx-2 text-line-strong">/</span>
-              {s.label}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <Reveal>
-              <h2
-                id={`${id}-title`}
-                className="max-w-2xl text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-4xl"
-              >
-                {s.title}
-              </h2>
-            </Reveal>
-            <div className="mt-10 sm:mt-14">{children}</div>
-          </div>
-        </div>
-      </div>
+    <Reveal className={className}>
+      <p className="label flex items-center gap-3">
+        <span className="text-accent">{s.index}</span>
+        <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+        {s.label}
+      </p>
+      {children ?? (
+        <h2
+          id={`${id}-title`}
+          className={`mt-5 max-w-3xl font-semibold leading-[1.02] tracking-[-0.045em] text-balance ${
+            compact ? 'text-[clamp(2rem,3.2vw,2.6rem)]' : 'text-[clamp(2rem,4.4vw,3.4rem)]'
+          }`}
+        >
+          {s.title}
+        </h2>
+      )}
+      {intro && <div className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-pretty text-muted">{intro}</div>}
+    </Reveal>
+  )
+}
+
+/** Section wrapper: hairline divider that fades at the edges + roomy padding. */
+export function Shell({
+  id,
+  children,
+  className = '',
+  inner = '',
+}: {
+  id: string
+  children: ReactNode
+  className?: string
+  inner?: string
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className={`relative ${className}`}>
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.1)_20%,rgb(255_255_255/0.1)_80%,transparent)]"
+      />
+      <div className={`wrap py-24 sm:py-28 lg:py-32 ${inner}`}>{children}</div>
     </section>
   )
 }
+
+/** Small glass pill used for tags across sections. */
+export function Tag({ children, accent = false }: { children: ReactNode; accent?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[11px] leading-none ${
+        accent ? 'border-accent/30 bg-accent/[0.06] text-accent' : 'border-line bg-glass text-muted'
+      }`}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** External link marker for screen readers. */
+export const NewTab = () => <span className="sr-only"> (opens in a new tab)</span>

@@ -17,7 +17,7 @@ export type PlacedEdge = { i: number; from: string; to: string; far: boolean; cu
 
 export const VIEW: Record<Variant, { w: number; h: number }> = {
   h: { w: 480, h: 432 },
-  v: { w: 340, h: 500 },
+  v: { w: 340, h: 584 },
 }
 
 const LAYERS = 5
@@ -50,15 +50,20 @@ function spread(n: number, a: number, b: number, max: number, gap = 0) {
 function place(variant: Variant): PlacedNode[] {
   const byLayer = Array.from({ length: LAYERS }, (_, l) => careerGraph.nodes.filter((n) => n.layer === l))
   const out: PlacedNode[] = []
-  byLayer.forEach((nodes, l) => {
+  byLayer.forEach((layerNodes, l) => {
+    let nodes = layerNodes
     if (variant === 'h') {
       const x = [34, 138, 244, 352, 446][l]
-      const ys = spread(nodes.length, 40, 352, 108, l === 3 ? 56 : 0)
+      const ys = spread(nodes.length, 40, 352, 108, l === 3 ? 48 : 0)
       nodes.forEach((n, i) => out.push({ ...n, x, y: ys[i], r: radius(n) }))
     } else {
-      const y = [52, 150, 248, 346, 446][l]
-      const xs = spread(nodes.length, 32, VIEW.v.w - 32, 120, l === 3 ? 60 : 0)
-      nodes.forEach((n, i) => out.push({ ...n, x: xs[i], y, r: radius(n) }))
+      // rows; a crowded layer is staggered over two rows so labels stay readable
+      const y = [58, 162, 262, 424, 524][l]
+      const order = careerGraph.mobileOrder?.[l as 0 | 1 | 2 | 3 | 4]
+      if (order) nodes = [...nodes].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+      const stagger = nodes.length >= 5
+      const xs = spread(nodes.length, stagger ? 40 : 32, VIEW.v.w - (stagger ? 40 : 32), 120, l === 3 ? 48 : 0)
+      nodes.forEach((n, i) => out.push({ ...n, x: xs[i], y: y + (stagger && i % 2 ? 56 : 0), r: radius(n) }))
     }
   })
   return out
@@ -70,7 +75,7 @@ function place(variant: Variant): PlacedNode[] {
  */
 function curveBetween(a: Pt, b: Pt, variant: Variant, far: boolean): Curve {
   // tuned so every long-range link clears unrelated nodes in both layouts
-  const [k1, k2] = !far ? [0.5, 0.5] : variant === 'h' ? [0.34, 0.62] : [0.2, 0.7]
+  const [k1, k2] = far && variant === 'h' ? [0.34, 0.62] : [0.5, 0.5]
   if (variant === 'h') {
     const d = b.x - a.x
     return [a, { x: a.x + d * k1, y: a.y }, { x: b.x - d * k2, y: b.y }, b]

@@ -4,7 +4,15 @@ import { useEffect, useRef, type ReactNode } from 'react'
  * Pulls its child slightly toward the cursor. Fine pointers only;
  * disabled under prefers-reduced-motion.
  */
-export function Magnetic({ children, strength = 0.28 }: { children: ReactNode; strength?: number }) {
+export function Magnetic({
+  children,
+  strength = 0.28,
+  className = '',
+}: {
+  children: ReactNode
+  strength?: number
+  className?: string
+}) {
   const ref = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -35,7 +43,7 @@ export function Magnetic({ children, strength = 0.28 }: { children: ReactNode; s
   }, [strength])
 
   return (
-    <span ref={ref} className="inline-flex p-1.5 -m-1.5">
+    <span ref={ref} className={`inline-flex p-1.5 -m-1.5 ${className}`}>
       {children}
     </span>
   )
